@@ -1,0 +1,4 @@
+Nexora-authored code is intended to be licensed under GNU AGPL-3.0-only (SPDX-License-Identifier: AGPL-3.0-only).
+Full text: https://www.gnu.org/licenses/agpl-3.0.txt
+
+This applies only to Nexora-authored files unless stated otherwise. It does not relicense third-party components. Upstream source remains under its own licence and notices. Twenty is a pinned submodule and contains separate commercial files; see UPSTREAMS.yml and legal/THIRD_PARTY_NOTICES.md.

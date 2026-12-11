@@ -1,0 +1,65 @@
+name: Android APK Preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - apps/mobile/**
+      - legal/**
+      - scripts/configure_android_project.sh
+      - .github/workflows/android-apk.yml
+permissions:
+  contents: read
+concurrency:
+  group: nexora-android-preview
+  cancel-in-progress: true
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install icon generator
+        run: python3 -m pip install --user pillow
+      - name: Generate app icon
+        run: python3 tool/generate_icon.py
+      - name: Generate Android project
+        run: flutter create --org com.nexora --project-name nexora --platforms=android .
+      - name: Apply Nexora Android identity
+        working-directory: .
+        run: bash scripts/configure_android_project.sh
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Generate launcher icon
+        run: dart run flutter_launcher_icons
+      - name: Analyze
+        run: flutter analyze
+      - name: Test
+        run: flutter test --reporter expanded
+      - name: Build preview APK
+        run: flutter build apk --release
+      - name: Hash APK
+        run: sha256sum build/app/outputs/flutter-apk/app-release.apk > build/app/outputs/flutter-apk/SHA256SUMS.txt
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-android-preview
+          path: |
+            apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+            apps/mobile/build/app/outputs/flutter-apk/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30

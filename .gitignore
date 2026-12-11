@@ -1,0 +1,17 @@
+.env
+.env.*.local
+!.env.example
+.dart_tool/
+.pub-cache/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+android/.gradle/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+*.pem
+*.p12
+coverage/
+.DS_Store

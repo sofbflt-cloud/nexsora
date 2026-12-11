@@ -1,0 +1,35 @@
+product: NEXORA
+manifest_version: 1
+checked_at: "2026-12-11"
+strategy: "Git Subtree snapshots for three upstreams; Twenty pinned as a submodule due mixed commercial licensing"
+repositories:
+  - id: immich
+    url: https://github.com/immich-app/immich.git
+    tag: v3.4.2
+    commit: b6b4b80df113656bfa4872cab31c7319e89438a9
+    license: AGPL-3.0
+    method: subtree
+    path: upstream/immich
+  - id: appflowy
+    url: https://github.com/AppFlowy-IO/AppFlowy.git
+    tag: 0.15.3
+    commit: 8fcee27d9bd93aad4ee0191d5d8d915d6a9a4e93
+    license: AGPL-3.0
+    method: subtree
+    path: upstream/appflowy
+    note: "Flutter/Rust client and core; not the sync backend."
+  - id: plane
+    url: https://github.com/makeplane/plane.git
+    tag: v1.5.1
+    commit: cefbcbce836f3b7519d09dd147baa125647d9a86
+    license: AGPL-3.0
+    method: subtree
+    path: upstream/plane
+  - id: twenty
+    url: https://github.com/twentyhq/twenty.git
+    tag: twenty/v2.70.0
+    commit: b2276f12b68a44cb4a2d326549bc32cd0988bc36
+    license: "Mixed AGPL-3.0, MIT and Commercial License"
+    method: submodule
+    path: upstream/twenty
+    note: "Do not redistribute @license Enterprise files without a valid commercial subscription."
