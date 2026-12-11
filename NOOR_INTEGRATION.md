@@ -1,3 +1,3 @@
 # NOOR integration
 
-The standalone NOOR Flutter application is assembled by `.github/workflows/noor-android.yml` under `apps/noor`. The existing Nexsora mobile app is preserved. Source projects are pinned in the workflow. APK output is published to GitHub Actions artifacts and a CI release.
+The standalone NOOR Flutter application is assembled by `.github/workflows/noor-android.yml` under `apps/noor`. The existing Nexsora mobile app is preserved. The Android CI workflow downloads pinned sources, generates NOOR launcher branding, performs Flutter package resolution, and builds a release APK.
