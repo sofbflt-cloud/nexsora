@@ -33,9 +33,7 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Install icon generator
-        run: python3 -m pip install --user pillow
-      - name: Generate app icon
+      - name: Generate Nexora app icon
         run: python3 tool/generate_icon.py
       - name: Generate Android project
         run: flutter create --org com.nexora --project-name nexora --platforms=android .

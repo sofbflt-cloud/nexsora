@@ -1,16 +1,55 @@
 from pathlib import Path
-from PIL import Image, ImageDraw
+import struct
+import zlib
 
-out = Path(__file__).resolve().parent / "nexora-icon.png"
-im = Image.new("RGB", (1024, 1024), "#0B1220")
-d = ImageDraw.Draw(im)
-d.rounded_rectangle((64, 64, 960, 960), radius=230, fill="#10243A")
-for y in range(240, 790):
-    t = (y - 240) / 550
-    a, b = (53, 198, 176), (50, 118, 213)
-    col = tuple(int(a[i] * (1 - t) + b[i] * t) for i in range(3))
-    d.line((200, y, 824, y), fill=col)
-d.polygon([(270, 290), (390, 290), (680, 660), (680, 290), (790, 290), (790, 740), (670, 740), (380, 370), (380, 740), (270, 740)], fill="#0B1220")
-d.ellipse((740, 170, 825, 255), fill="#35C6B0")
-im.save(out, "PNG", optimize=True)
-print(out)
+SIZE = 256
+BG = (11, 18, 32)
+OUT = Path(__file__).resolve().parent / "nexora-icon.png"
+
+def inside_polygon(x, y, points):
+    hit = False
+    j = len(points) - 1
+    for i, (xi, yi) in enumerate(points):
+        xj, yj = points[j]
+        if ((yi > y) != (yj > y)):
+            cross = (xj - xi) * (y - yi) / ((yj - yi) or 1e-9) + xi
+            if x < cross:
+                hit = not hit
+        j = i
+    return hit
+
+def chunk(kind, data):
+    return (struct.pack(">I", len(data)) + kind + data +
+            struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff))
+
+def pixel(x, y):
+    # Rounded dark tile.
+    if 18 <= x < 238 and 18 <= y < 238:
+        cx = 36 if x < 36 else 220 if x >= 220 else x
+        cy = 36 if y < 36 else 220 if y >= 220 else y
+        if (cx - x) ** 2 + (cy - y) ** 2 <= 18 ** 2:
+            t = y / SIZE
+            return (18, int(39 - 8*t), int(59 + 15*t))
+    # N glyph.
+    points = [(67, 69), (93, 69), (164, 157), (164, 69),
+              (190, 69), (190, 187), (164, 187), (93, 99),
+              (93, 187), (67, 187)]
+    if inside_polygon(x, y, points):
+        t = max(0.0, min(1.0, (y - 69) / 118))
+        a, b = (53, 198, 176), (50, 118, 213)
+        return tuple(round(a[i]*(1-t) + b[i]*t) for i in range(3))
+    if (x - 196) ** 2 + (y - 59) ** 2 <= 9 ** 2:
+        return (53, 198, 176)
+    return BG
+
+rows = bytearray()
+for y in range(SIZE):
+    rows.append(0)
+    for x in range(SIZE):
+        rows.extend(pixel(x, y))
+raw = b"\x89PNG\r\n\x1a\n"
+raw += chunk(b"IHDR", struct.pack(">2I5B", SIZE, SIZE, 8, 2, 0, 0, 0))
+raw += chunk(b"IDAT", zlib.compress(bytes(rows), 9))
+raw += chunk(b"IEND", b"")
+OUT.write_bytes(raw)
+print("Generated " + str(OUT))
