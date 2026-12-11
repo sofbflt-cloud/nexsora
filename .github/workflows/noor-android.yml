@@ -64,9 +64,9 @@ jobs:
           # Keep the upstream Dart package identifier "awan" to preserve package imports.
           s=s.replace("أَوَان | Awan","NOOR | نور")
           s=s.replace("Awan — مواقيت الصلاة والقرآن","NOOR — القرآن الكريم والسنة")
-          if re.search(r"(?m)^  intl: \\^0\\.19\\.0\\s*$", s):
-              s=re.sub(r"(?m)^  intl: \\^0\\.19\\.0\\s*$", "  intl: ^0.20.3", s)
-          elif not re.search(r"(?m)^  intl: \\^0\\.20\\.3\\s*$", s):
+          if re.search(r"(?m)^  intl: \^0\.19\.0\\s*$", s):
+              s=re.sub(r"(?m)^  intl: \^0\.19\.0\\s*$", "  intl: ^0.20.3", s)
+          elif not re.search(r"(?m)^  intl: \^0\.20\.3\\s*$", s):
               raise SystemExit("Expected an explicit intl dependency; inspect the upstream pubspec before continuing.")
           p.write_text(s,encoding="utf-8")
           manifest=Path("android/app/src/main/AndroidManifest.xml")
