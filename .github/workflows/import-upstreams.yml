@@ -21,19 +21,15 @@ jobs:
         with:
           fetch-depth: 0
           submodules: false
-      - name: Install Git Subtree
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y git-subtree
-      - name: Import source snapshots
+      - name: Import pinned source archives and Twenty gitlink
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           bash scripts/import_upstreams.sh
           git push origin HEAD:main
-      - name: Verify pinned paths
+      - name: Verify imported paths
         run: |
-          test -d upstream/immich
-          test -d upstream/appflowy
-          test -d upstream/plane
+          test -f upstream/immich/LICENSE
+          test -f upstream/appflowy/LICENSE
+          test -f upstream/plane/README.md
           test "$(git ls-tree HEAD upstream/twenty | awk '{print $3}')" = "b2276f12b68a44cb4a2d326549bc32cd0988bc36"
