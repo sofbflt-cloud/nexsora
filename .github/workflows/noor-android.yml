@@ -61,7 +61,7 @@ jobs:
           import re
           p=Path("pubspec.yaml")
           s=p.read_text(encoding="utf-8")
-          s=re.sub(r"(?m)^name:\s*awan\s*$","name: noor",s)
+          # Keep the upstream Dart package identifier "awan" to preserve package imports.
           s=s.replace("أَوَان | Awan","NOOR | نور")
           s=s.replace("Awan — مواقيت الصلاة والقرآن","NOOR — القرآن الكريم والسنة")
           p.write_text(s,encoding="utf-8")
