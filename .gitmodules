@@ -2,3 +2,9 @@
 [submodule "upstream/twenty"]
 	path = upstream/twenty
 	url = https://github.com/twentyhq/twenty.git
+[submodule "apps/noor/packages/quran_library"]
+	path = apps/noor/packages/quran_library
+	url = https://github.com/alheekmahlib/quran_library.git
+[submodule "apps/noor/backend/ansari"]
+	path = apps/noor/backend/ansari
+	url = https://github.com/iaser-ai/ansari.git
