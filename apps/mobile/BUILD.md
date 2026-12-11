@@ -15,4 +15,6 @@ Requirements: Flutter stable, Dart 3.11+, JDK 17 and Android SDK.
     cd apps/mobile
     flutter build apk --release
 
-The APK connects to separately hosted Immich, AppFlowy-compatible, Plane and Twenty servers. It does not bundle server processes or databases. The workflow artifact is a development preview until production signing and deployment/security gates are completed.
+The client uses HTTPS WebViews to connect to separately hosted Immich, AppFlowy-compatible, Plane and Twenty services. It does not bundle their server processes or databases.
+
+The GitHub Actions workflow builds a development-preview APK and uploads it as a 30-day workflow artifact. Production distribution still requires signing, service deployment, legal completion, security review and physical-device QA.
