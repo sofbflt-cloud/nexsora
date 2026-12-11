@@ -31,7 +31,7 @@ GitHub Actions يبني APK معاينة غير موقّع بمفتاح إنتا
 
     bash scripts/import_upstreams.sh
 
-تُستورد Immich وAppFlowy وPlane كـ Git Subtree عند Commit محدد. يثبت Twenty كـ Git Submodule لحجمه الكبير ووجود ملفات Enterprise برخصة تجارية. لجلبه:
+تُستورد Immich وAppFlowy وPlane كأرشيفات مصدرية من Commit محدد دون تاريخ Git. يثبت Twenty كـ Git Submodule لحجمه الكبير ووجود ملفات Enterprise برخصة تجارية. لجلبه:
 
     git submodule update --init upstream/twenty
 

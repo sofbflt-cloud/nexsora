@@ -31,7 +31,7 @@ Review UPSTREAMS.yml and docs/UPSTREAM_IMPORT_AND_LICENSES.md, then run:
 
     bash scripts/import_upstreams.sh
 
-Immich, AppFlowy and Plane are imported as pinned Git Subtree snapshots. Twenty is pinned as a Git submodule due its very large repository and separately commercially licensed Enterprise files. To fetch the submodule locally:
+Immich, AppFlowy and Plane are imported as pinned source snapshots extracted from pinned commit archives. Twenty is pinned as a Git submodule due its very large repository and separately commercially licensed Enterprise files. To fetch the submodule locally:
 
     git submodule update --init upstream/twenty
 

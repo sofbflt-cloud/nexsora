@@ -46,5 +46,9 @@ EOF
   git update-index --add --cacheinfo 160000,"$TWENTY_SHA",upstream/twenty
 fi
 
+if git diff --cached --quiet; then
+  echo "All pinned upstreams are already present; no changes to commit."
+  exit 0
+fi
 git commit -m "chore(upstream): import pinned source snapshots and pin Twenty"
 echo "Source snapshots and the Twenty gitlink are committed."

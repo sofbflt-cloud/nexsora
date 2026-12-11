@@ -1,14 +1,14 @@
 product: NEXORA
 manifest_version: 1
 checked_at: "2026-12-11"
-strategy: "Git Subtree snapshots for three upstreams; Twenty pinned as a submodule due mixed commercial licensing"
+strategy: "Exact commit source archives for three upstreams; Twenty pinned as a submodule due mixed commercial licensing"
 repositories:
   - id: immich
     url: https://github.com/immich-app/immich.git
     tag: v3.4.2
     commit: b6b4b80df113656bfa4872cab31c7319e89438a9
     license: AGPL-3.0
-    method: subtree
+    method: source-snapshot
     path: upstream/immich
   - id: appflowy
     url: https://github.com/AppFlowy-IO/AppFlowy.git
