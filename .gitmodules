@@ -1,0 +1,4 @@
+
+[submodule "upstream/twenty"]
+	path = upstream/twenty
+	url = https://github.com/twentyhq/twenty.git
