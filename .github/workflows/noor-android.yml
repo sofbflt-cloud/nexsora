@@ -1,0 +1,176 @@
+name: NOOR Android APK
+
+on:
+  push:
+    branches: [integrate/noor-islamic-app]
+    paths:
+      - '.github/workflows/noor-android.yml'
+      - 'NOOR_INTEGRATION.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: noor-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Assemble NOOR and build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout Nexsora
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Install image tools
+        run: sudo apt-get update && sudo apt-get install -y python3-pil unzip
+
+      - name: Fetch pinned source projects
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f apps/noor/pubspec.yaml ]; then
+            mkdir -p apps/noor
+            curl -fL --retry 5 --retry-delay 2 https://codeload.github.com/omaryounesEG/awan/zip/71a553afbd54a2b2408ee61c070c7b191be280a4 -o /tmp/awan.zip
+            mkdir -p /tmp/awan
+            unzip -q /tmp/awan.zip -d /tmp/awan
+            base_dir="$(find /tmp/awan -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+            test -n "$base_dir"
+            cp -a "$base_dir/." apps/noor/
+            mkdir -p apps/noor/packages apps/noor/backend
+            git submodule add https://github.com/alheekmahlib/quran_library.git apps/noor/packages/quran_library
+            git -C apps/noor/packages/quran_library checkout a292b6da4e74e6c1f7d8093b08b3c423a74d7c69
+            git submodule add https://github.com/iaser-ai/ansari.git apps/noor/backend/ansari
+            git -C apps/noor/backend/ansari checkout 6805cc45474fc3bcb28bddf0b7ccaf23557f17c9
+          else
+            echo "NOOR source already exists."
+          fi
+
+      - name: Apply NOOR display branding
+        working-directory: apps/noor
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path("pubspec.yaml")
+          s=p.read_text(encoding="utf-8")
+          s=re.sub(r"(?m)^name:\s*awan\s*$","name: noor",s)
+          s=s.replace("أَوَان | Awan","NOOR | نور")
+          s=s.replace("Awan — مواقيت الصلاة والقرآن","NOOR — القرآن الكريم والسنة")
+          p.write_text(s,encoding="utf-8")
+          manifest=Path("android/app/src/main/AndroidManifest.xml")
+          if manifest.exists():
+              s=manifest.read_text(encoding="utf-8")
+              s=re.sub(r'android:label="[^"]+"','android:label="NOOR | نور"',s,count=1)
+              manifest.write_text(s,encoding="utf-8")
+          plist=Path("ios/Runner/Info.plist")
+          if plist.exists():
+              s=plist.read_text(encoding="utf-8")
+              s=re.sub(r'(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)',r'\1NOOR | نور\2',s,count=1)
+              plist.write_text(s,encoding="utf-8")
+          PY
+
+      - name: Generate NOOR launcher assets
+        working-directory: apps/noor
+        run: |
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw
+          from pathlib import Path
+          S=1024
+          bg=(9,39,31,255); gold=(222,184,92,255); cream=(250,239,203,255)
+          def draw(path, adaptive=False):
+              im=Image.new("RGBA",(S,S),(0,0,0,0) if adaptive else bg)
+              d=ImageDraw.Draw(im)
+              if not adaptive:
+                  d.rounded_rectangle((24,24,1000,1000),radius=190,fill=bg)
+                  for r in range(380,490,26):
+                      d.arc((512-r,512-r,512+r,512+r),205,335,fill=(39,86,68,255),width=5)
+              d.arc((205,95,819,785),180,360,fill=gold,width=30)
+              d.line((205,440,205,785),fill=gold,width=30); d.line((819,440,819,785),fill=gold,width=30)
+              d.ellipse((260,270,555,565),fill=gold)
+              d.ellipse((345,235,610,520),fill=bg if not adaptive else (0,0,0,0))
+              d.polygon([(270,590),(512,650),(512,825),(270,760)],fill=cream,outline=gold)
+              d.polygon([(512,650),(754,590),(754,760),(512,825)],fill=(239,220,170,255),outline=gold)
+              d.line((512,650,512,824),fill=gold,width=8)
+              for y in (675,705,735):
+                  d.line((310,y,474,y+39),fill=(142,111,52,255),width=5)
+                  d.line((550,y+39,714,y),fill=(142,111,52,255),width=5)
+              d.line((330,850,694,850),fill=gold,width=16); d.line((512,825,512,906),fill=gold,width=12)
+              Path(path).parent.mkdir(parents=True,exist_ok=True); im.save(path)
+          draw("img/icon_legacy.png"); draw("img/adaptive_foreground.png",True); draw("img/logo_mark.png",True)
+          PY
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve Flutter dependencies
+        working-directory: apps/noor
+        run: flutter pub get
+
+      - name: Generate launcher and splash
+        working-directory: apps/noor
+        run: |
+          dart run flutter_launcher_icons
+          dart run flutter_native_splash:create
+
+      - name: Commit NOOR application source into this branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .gitmodules apps/noor
+          if ! git diff --cached --quiet; then
+            git commit -m "Add NOOR Islamic Flutter application source"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Analyze Dart source
+        working-directory: apps/noor
+        run: flutter analyze
+        continue-on-error: true
+
+      - name: Run Flutter tests
+        working-directory: apps/noor
+        run: flutter test
+        continue-on-error: true
+
+      - name: Build release APK
+        working-directory: apps/noor
+        run: flutter build apk --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOOR-Android-APK
+          path: apps/noor/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish downloadable APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: noor-ci-${{ github.run_number }}
+          name: NOOR Android build ${{ github.run_number }}
+          body: |
+            Automated test build of NOOR from integrate/noor-islamic-app.
+            Configure a private release keystore before distributing through Google Play.
+          files: apps/noor/build/app/outputs/flutter-apk/app-release.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
