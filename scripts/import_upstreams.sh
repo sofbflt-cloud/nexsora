@@ -2,19 +2,38 @@
 set -Eeuo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
-[[ -z "$(git status --porcelain)" ]] || { echo "Worktree must be clean" >&2; exit 2; }
-git subtree -h >/dev/null 2>&1 || { echo "Install git-subtree first" >&2; exit 2; }
-add_subtree() {
-  local url="$1" tag="$2" prefix="$3"
-  if git ls-tree HEAD "$prefix" | grep -q .; then echo "[skip] $prefix"; return; fi
-  git subtree add --prefix="$prefix" "$url" "$tag" --squash
+[[ -z "$(git status --porcelain)" ]] || { echo "Worktree must be clean before import." >&2; exit 2; }
+command -v curl >/dev/null
+command -v tar >/dev/null
+
+download_snapshot() {
+  local owner="$1" repo="$2" commit="$3" destination="$4"
+  if git ls-tree HEAD "$destination" | grep -q .; then
+    echo "[skip] $destination is already tracked"
+    return
+  fi
+  mkdir -p "$destination"
+  local archive
+  archive="$(mktemp)"
+  echo "Downloading $owner/$repo at $commit"
+  curl --location --fail --retry 4 --retry-delay 3     "https://github.com/$owner/$repo/archive/$commit.tar.gz"     --output "$archive"
+  tar -xzf "$archive" --strip-components=1 -C "$destination"
+  rm -f "$archive"
+  test -n "$(find "$destination" -mindepth 1 -maxdepth 1 -print -quit)"
+  git add "$destination"
 }
-add_subtree https://github.com/immich-app/immich.git v3.4.2 upstream/immich
-add_subtree https://github.com/AppFlowy-IO/AppFlowy.git 0.15.3 upstream/appflowy
-add_subtree https://github.com/makeplane/plane.git v1.5.1 upstream/plane
+
+download_snapshot immich-app immich b6b4b80df113656bfa4872cab31c7319e89438a9 upstream/immich
+download_snapshot AppFlowy-IO AppFlowy 8fcee27d9bd93aad4ee0191d5d8d915d6a9a4e93 upstream/appflowy
+download_snapshot makeplane plane cefbcbce836f3b7519d09dd147baa125647d9a86 upstream/plane
+
 TWENTY_SHA=b2276f12b68a44cb4a2d326549bc32cd0988bc36
 if ! git ls-tree HEAD upstream/twenty | grep -q "$TWENTY_SHA"; then
-  [[ ! -e upstream/twenty ]] || { echo "Unexpected upstream/twenty path" >&2; exit 2; }
+  if [[ -e upstream/twenty ]]; then
+    echo "upstream/twenty exists but is not the expected gitlink." >&2
+    exit 2
+  fi
+  mkdir -p upstream
   if ! grep -q 'submodule "upstream/twenty"' .gitmodules 2>/dev/null; then
     cat >> .gitmodules <<'EOF'
 
@@ -25,5 +44,7 @@ EOF
     git add .gitmodules
   fi
   git update-index --add --cacheinfo 160000,"$TWENTY_SHA",upstream/twenty
-  git commit -m "chore(upstream): pin Twenty v2.70.0"
 fi
+
+git commit -m "chore(upstream): import pinned source snapshots and pin Twenty"
+echo "Source snapshots and the Twenty gitlink are committed."
